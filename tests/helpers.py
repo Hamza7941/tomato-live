@@ -1,4 +1,5 @@
 import os
+import random
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +10,12 @@ from app.services.signature import sign_header
 
 BASE = os.getenv("TEST_BASE_URL", "http://localhost:8000")
 SECRET = os.getenv("WEBHOOK_SECRET", "whsec_aiopen_r2_test")
-NEAR = {"lat": 26.8467, "lng": 80.9462}  # Lucknow
+
+
+def new_area() -> dict:
+    """A random spot in India. Every test uses its own area, so riders and orders left over
+    from other tests (or earlier runs) are hundreds of km away and can never interfere."""
+    return {"lat": round(random.uniform(9.0, 30.0), 4), "lng": round(random.uniform(72.0, 88.0), 4)}
 
 
 def client() -> httpx.Client:
@@ -20,16 +26,14 @@ def auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-def actors(c, riders=0, restaurants=1, customers=1, capacity=2):
+def actors(c, near, riders=0, restaurants=1, customers=1, capacity=2):
     r = c.post("/api/eval/actors", json={"riders": riders, "restaurants": restaurants, "customers": customers,
-                                         "near": NEAR, "rider_capacity": capacity})
+                                         "near": near, "rider_capacity": capacity})
     assert r.status_code == 200, r.text
     return r.json()
 
 
-def ping(c, rider, lat=None, lng=None):
-    lat = NEAR["lat"] if lat is None else lat
-    lng = NEAR["lng"] if lng is None else lng
+def ping(c, rider, lat, lng):
     r = c.post(f"/api/riders/{rider['id']}/location", json={"lat": lat, "lng": lng}, headers=auth(rider["token"]))
     assert r.status_code == 200, r.text
 
@@ -37,7 +41,7 @@ def ping(c, rider, lat=None, lng=None):
 def place_order(c, customer, restaurant, key=None, price=100):
     r = c.post("/api/orders", headers={**auth(customer["token"]), "Idempotency-Key": key or uuid.uuid4().hex},
                json={"restaurant_id": restaurant["id"], "items": [{"name": "Thali", "price": price, "qty": 1}],
-                     "delivery": {"lat": NEAR["lat"] + 0.01, "lng": NEAR["lng"] + 0.01}})
+                     "delivery": {"lat": customer["lat"], "lng": customer["lng"]}})
     assert r.status_code == 201, r.text
     return r.json()
 
