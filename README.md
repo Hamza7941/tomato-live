@@ -1,4 +1,10 @@
 # Tomato Live: order dispatch and live tracking backend
+## Live deployment
+
+- **API base URL:** https://tomato-live-api-p2ed.onrender.com
+- **Swagger docs:** https://tomato-live-api-p2ed.onrender.com/docs
+
+Hosted on Render's free tier, so the first request after idle can take ~50 s while the instance wakes up. 
 
 FastAPI + Postgres + Redis. One deployable (`docker compose up`), clear modules, OpenAPI at **`/docs`**.
 
