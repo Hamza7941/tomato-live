@@ -69,3 +69,8 @@ async def health():
     async with SessionLocal() as s:
         await s.execute(select(1))
     return {"status": "ok"}
+
+
+@app.get("/", include_in_schema=False)
+async def root():
+    return {"status": "ok", "docs": "/docs"}
